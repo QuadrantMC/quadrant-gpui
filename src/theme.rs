@@ -231,10 +231,36 @@ pub fn radius_card() -> gpui::Rems {
     rems(2.)
 }
 
+/// Inter's variable font. DirectWrite and Core Text apply its weight axis.
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn inter_fonts() -> Vec<Cow<'static, [u8]>> {
+    vec![Cow::Borrowed(include_bytes!("../assets/fonts/Inter.ttf"))]
+}
+
+/// Static instances of `Inter.ttf` (opsz 14), one per weight the UI uses.
+/// gpui's cosmic-text backend picks faces by weight and never sets a
+/// variable font's axes, so the variable file would draw every weight as
+/// Regular. Regenerate with
+/// `fonttools varLib.instancer --static --update-name-table -o
+/// assets/fonts/static/Inter-<Name>.ttf assets/fonts/Inter.ttf wght=<w> opsz=14`.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn inter_fonts() -> Vec<Cow<'static, [u8]>> {
+    [
+        &include_bytes!("../assets/fonts/static/Inter-Regular.ttf")[..],
+        include_bytes!("../assets/fonts/static/Inter-Medium.ttf"),
+        include_bytes!("../assets/fonts/static/Inter-SemiBold.ttf"),
+        include_bytes!("../assets/fonts/static/Inter-Bold.ttf"),
+        include_bytes!("../assets/fonts/static/Inter-ExtraBold.ttf"),
+        include_bytes!("../assets/fonts/static/Inter-Black.ttf"),
+    ]
+    .into_iter()
+    .map(Cow::Borrowed)
+    .collect()
+}
+
 /// Loads Inter and points gpui-component's theme at the palette.
 pub fn install(cx: &mut App) {
-    let inter = include_bytes!("../assets/fonts/Inter.ttf");
-    if let Err(error) = cx.text_system().add_fonts(vec![Cow::Borrowed(inter)]) {
+    if let Err(error) = cx.text_system().add_fonts(inter_fonts()) {
         log::warn!("Falling back to the system font, Inter failed to load: {error:#}");
     }
     Theme::change(ThemeMode::Dark, None, cx);
