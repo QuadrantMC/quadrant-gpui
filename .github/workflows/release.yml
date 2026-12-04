@@ -188,7 +188,18 @@ jobs:
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: |
-          # It downloads AppRun and linuxdeploy from GitHub releases.
+          # It downloads AppRun and linuxdeploy from GitHub releases. It writes
+          # AppRun as 0764 and copies it into the AppDir, which appimagetool
+          # now refuses unless everyone can run it, so put it there as 0755
+          # first; the packager leaves a tool it finds alone.
+          tools="$HOME/.cache/.cargo-packager/AppImage"
+          apprun="$tools/AppRun-$(uname -m)"
+          mkdir -p "$tools"
+          if [ ! -s "$apprun" ]; then
+            curl --proto '=https' --tlsv1.2 --retry 5 --retry-all-errors --location --fail --silent --show-error \
+              -o "$apprun" "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/$(basename "$apprun")"
+          fi
+          chmod 0755 "$apprun"
           bash scripts/retry.sh cargo packager --release -f deb,appimage
           # rpm versions and releases can't contain '-': 26.11.1-gpui-preview.1
           # is version 26.11.1, release gpui_preview.1.
