@@ -1,5 +1,7 @@
 # Quadrant-Native
 
+> **This app is now Quadrant.** From 27.1.0-preview.8 on, Quadrant itself is built from this code, in [`src-gpui`](https://github.com/QuadrantMC/quadrant/tree/next/src-gpui) of its repository. 27.1.0-gpui-preview.1 is the last Quadrant-Native: it moves the GPUI Preview and GPUI Experimental channels to Quadrant's Preview and offers to switch to Quadrant.
+
 Quadrant-Native is a native desktop frontend for [Quadrant](https://github.com/QuadrantMC/quadrant), the Minecraft mod and modpack manager, built with [GPUI](https://www.gpui.rs) and [gpui-component](https://crates.io/crates/gpui-component).
 
 It drives the same backend as the Tauri app through the `quadrant-host` crate. It shares that app's data folder (`<data dir>/dev.mrquantumoff.mcmodpackmanager`), so settings and modpacks are the same in both. Everything else is its own: the binary `quadrant-native`, the bundle identifier `dev.mrquantumoff.quadrant-native`, the installers and the update feed, so it installs beside the Tauri app.

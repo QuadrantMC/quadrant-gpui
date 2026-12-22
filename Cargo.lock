@@ -6000,7 +6000,7 @@ dependencies = [
 
 [[package]]
 name = "quadrant-native"
-version = "27.1.0-gpui-experimental.8"
+version = "27.1.0-gpui-preview.1"
 dependencies = [
  "anyhow",
  "auto-launch",
