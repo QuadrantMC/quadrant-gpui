@@ -476,6 +476,7 @@ fn start(args: &Args) -> Result<(Backend, Prefs, color_theme::Themes)> {
         args.mc_folder.clone(),
         credentials(&args.mode),
     )?;
+    config::retire_gpui_channels(&host)?;
     // Not the links: a sign-in link carries its code.
     log::debug!(
         "Quadrant-Native {} started with data folder {:?}, Minecraft folder {:?}, {:?}, {} link(s)",

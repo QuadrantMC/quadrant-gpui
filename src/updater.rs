@@ -48,6 +48,10 @@ const PACKAGE: &str = "quadrant-native";
 /// testing the whole update against a local one. Plain http is allowed then.
 const ENDPOINT_OVERRIDE: &str = "QUADRANT_NATIVE_UPDATE_ENDPOINT";
 
+/// What the settings offer. This app's own channels ended (see
+/// `config::retire_gpui_channels`).
+const CHANNELS: [Channel; 2] = [Channel::Stable, Channel::Preview];
+
 /// What the title bar shows. Checking and failures show nothing, as in the
 /// desktop app; they are logged.
 pub enum Status {
@@ -311,9 +315,9 @@ impl Updater {
             return Some(select.clone());
         }
         let channel = self.channel?;
-        let row = Channel::ALL.iter().position(|each| *each == channel);
+        let row = CHANNELS.iter().position(|each| *each == channel);
         let select = cx.new(|cx| {
-            let items = Channel::ALL.map(ChannelItem).to_vec();
+            let items = CHANNELS.map(ChannelItem).to_vec();
             SelectState::new(
                 items,
                 row.map(|row| IndexPath::default().row(row)),
@@ -385,7 +389,7 @@ impl Updater {
     #[cfg(feature = "screenshot")]
     pub fn preview(status: Status, cx: &mut App) {
         let updater = cx.new(|_| Self {
-            channel: Some(Channel::GpuiPreview),
+            channel: Some(Channel::Preview),
             ..Self::new(check_for(updates::Bundle::Nsis), status)
         });
         cx.set_global(GlobalUpdater(updater));

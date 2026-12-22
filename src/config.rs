@@ -9,7 +9,10 @@
 
 use anyhow::Result;
 use chrono::{SecondsFormat, Utc};
-use quadrant_host::QuadrantHost;
+use quadrant_host::{
+    QuadrantHost,
+    updates::{self, Channel},
+};
 use serde_json::Value;
 
 const LAST_SETTINGS_UPDATED: &str = "lastSettingsUpdated";
@@ -24,6 +27,20 @@ pub fn unset(host: &QuadrantHost, key: &str) -> Result<()> {
     #[expect(clippy::disallowed_methods, reason = "the one writer")]
     host.remove_config_value(key)?;
     touch(host, key)
+}
+
+/// Quadrant-Native's own channels ended when Quadrant became this app, so
+/// their users follow Quadrant's preview, which switches them to Quadrant.
+/// The same preference under its new name: it doesn't count as a settings
+/// change, so it never beats newer settings from another device.
+pub fn retire_gpui_channels(host: &QuadrantHost) -> Result<()> {
+    let channel = Channel::read(host);
+    if channel.app() != updates::App::QuadrantNative {
+        return Ok(());
+    }
+    log::info!("The {channel} channel ended; following Quadrant's preview");
+    #[expect(clippy::disallowed_methods, reason = "the one writer")]
+    host.set_config_value(updates::CHANNEL_KEY, Channel::Preview.as_str().into())
 }
 
 fn touch(host: &QuadrantHost, key: &str) -> Result<()> {
@@ -44,6 +61,36 @@ fn now() -> String {
 mod tests {
     use super::*;
     use quadrant_host::QuadrantHostOptions;
+
+    #[test]
+    fn the_gpui_channels_become_quadrants_preview() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut options = QuadrantHostOptions::new(temp.path().join("data"), "", "", "");
+        options.mc_folder = Some(temp.path().join("mc"));
+        options.keyring_service_name = "quadrant-gpui-tests".into();
+        let host = QuadrantHost::new(options).unwrap();
+        host.init_config().unwrap();
+        for (stored, expected) in [
+            ("gpui-preview", "preview"),
+            ("gpui-experimental", "preview"),
+            ("preview", "preview"),
+            ("stable", "stable"),
+        ] {
+            set(&host, updates::CHANNEL_KEY, stored.into()).unwrap();
+            let stamp = host.get_config_value(LAST_SETTINGS_UPDATED).unwrap();
+            retire_gpui_channels(&host).unwrap();
+            assert_eq!(
+                host.get_config_value(updates::CHANNEL_KEY).unwrap(),
+                Some(expected.into()),
+                "{stored}"
+            );
+            assert_eq!(
+                host.get_config_value(LAST_SETTINGS_UPDATED).unwrap(),
+                stamp,
+                "{stored}"
+            );
+        }
+    }
 
     #[test]
     fn writes_bump_last_settings_updated_like_the_desktop_app() {
